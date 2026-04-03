@@ -8,4 +8,14 @@ layout:
 - go.kubebuilder.io/v4
 projectName: namespace-provisioner
 repo: github.com/screspod/namespace-provisioner
+resources:
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: screspod.io
+  group: platform
+  kind: Tenant
+  path: github.com/screspod/namespace-provisioner/api/v1alpha1
+  version: v1alpha1
 version: "3"
