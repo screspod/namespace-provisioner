@@ -17,25 +17,32 @@ limitations under the License.
 package v1alpha1
 
 import (
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
-// NOTE: json tags are required.  Any new fields you add must have json tags for the fields to be serialized.
-
-// TenantSpec defines the desired state of Tenant
+// TenantSpec defines the desired state of Tenant.
 type TenantSpec struct {
-	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
-	// The following markers will use OpenAPI v3 schema to validate the value
-	// More info: https://book.kubebuilder.io/reference/markers/crd-validation.html
+	// Team is the name of the team that owns this tenant. Must be a valid DNS label.
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
+	Team string `json:"team"`
 
-	// foo is an example field of Tenant. Edit tenant_types.go to remove/update
+	// Resources defines the resource quota constraints for the tenant namespace.
 	// +optional
-	Foo *string `json:"foo,omitempty"`
+	Resources ResourceConstraints `json:"resources,omitempty"`
 }
 
-// TenantStatus defines the observed state of Tenant.
+// ResourceConstraints defines CPU and memory quota limits for a tenant namespace.
+type ResourceConstraints struct {
+	// CPULimit is the maximum CPU across all pods in the namespace (e.g. "2", "500m").
+	// +optional
+	CPULimit *resource.Quantity `json:"cpuLimit,omitempty"`
+
+	// MemoryLimit is the maximum memory across all pods in the namespace (e.g. "1Gi", "512Mi").
+	// +optional
+	MemoryLimit *resource.Quantity `json:"memoryLimit,omitempty"`
+}
+
 type TenantStatus struct {
 	// INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
 	// Important: Run "make" to regenerate code after modifying this file
@@ -61,29 +68,29 @@ type TenantStatus struct {
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 
-// Tenant is the Schema for the tenants API
+// Tenant is the Schema for the tenants API.
 type Tenant struct {
 	metav1.TypeMeta `json:",inline"`
 
-	// metadata is a standard object metadata
+	// metadata is a standard object metadata.
 	// +optional
-	metav1.ObjectMeta `json:"metadata,omitzero"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
 
-	// spec defines the desired state of Tenant
+	// spec defines the desired state of Tenant.
 	// +required
 	Spec TenantSpec `json:"spec"`
 
-	// status defines the observed state of Tenant
+	// status defines the observed state of Tenant.
 	// +optional
-	Status TenantStatus `json:"status,omitzero"`
+	Status TenantStatus `json:"status,omitempty"`
 }
 
 // +kubebuilder:object:root=true
 
-// TenantList contains a list of Tenant
+// TenantList contains a list of Tenant.
 type TenantList struct {
 	metav1.TypeMeta `json:",inline"`
-	metav1.ListMeta `json:"metadata,omitzero"`
+	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []Tenant `json:"items"`
 }
 
