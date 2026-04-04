@@ -1,8 +1,12 @@
 # namespace-provisioner
-// TODO(user): Add simple overview of use/purpose
+
+A Kubernetes operator that automates namespace provisioning for multi-team clusters. Create a `Tenant` CR and the operator handles the rest.
 
 ## Description
-// TODO(user): An in-depth paragraph about your project and overview of use
+
+`namespace-provisioner` is a Kubebuilder-based operator that removes the manual toil of onboarding application teams onto a shared Kubernetes cluster. Platform teams define a `Tenant` custom resource per team; the operator reconciles the desired state by creating a dedicated namespace, scoped RBAC (Role and RoleBinding), and a ResourceQuota enforcing CPU and memory limits.
+
+The `Tenant` CR is cluster-scoped, meaning it represents a cluster-level concern rather than living inside any single namespace. This makes it suitable for GitOps workflows where a PR adding a single YAML file is all that is needed to provision a fully isolated team environment.
 
 ## Getting Started
 
@@ -111,7 +115,11 @@ previously added to 'dist/chart/values.yaml' or 'dist/chart/manager/manager.yaml
 is manually re-applied afterwards.
 
 ## Contributing
-// TODO(user): Add detailed information on how you would like others to contribute to this project
+
+1. Fork the repository and create a feature branch.
+2. Make changes and ensure `make generate && make manifests` is run after any type changes.
+3. Run `make test` to verify all tests pass.
+4. Open a pull request with a clear description of the change and the problem it solves.
 
 **NOTE:** Run `make help` for more information on all potential `make` targets
 
