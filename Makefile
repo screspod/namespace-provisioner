@@ -58,8 +58,20 @@ vet: ## Run go vet against code.
 	go vet ./...
 
 .PHONY: test
+# Runs all unit and integration tests excluding the e2e suite.
+# Uses setup-envtest to spin up a real Kubernetes API server binary locally — no cluster required.
+# Prerequisite targets (manifests, generate, fmt, vet) ensure generated code and formatting are
+# up to date before tests run. Outputs coverage data to cover.out.
 test: manifests generate fmt vet setup-envtest ## Run tests.
 	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test $$(go list ./... | grep -v /e2e) -coverprofile cover.out
+
+.PHONY: test-unit
+# Runs only pure unit tests — no envtest, no cluster required.
+# Tests that require a Kubernetes API server (controller reconcile tests) should be tagged
+# with //go:build integration and will not run here.
+# Use this target for fast feedback during development.
+test-unit: fmt vet ## Run unit tests only, without envtest.
+	go test $$(go list ./... | grep -v /e2e) -short -coverprofile cover.out
 
 # TODO(user): To use a different vendor for e2e tests, modify the setup under 'tests/e2e'.
 # The default setup assumes Kind is pre-installed and builds/loads the Manager Docker image locally.
@@ -68,6 +80,9 @@ test: manifests generate fmt vet setup-envtest ## Run tests.
 KIND_CLUSTER ?= namespace-provisioner-test-e2e
 
 .PHONY: setup-test-e2e
+# Creates a Kind cluster named by KIND_CLUSTER for use in e2e tests.
+# Skips creation if the cluster already exists. Called automatically by test-e2e.
+# Note: Kind must be installed — this will not work with Docker Desktop.
 setup-test-e2e: ## Set up a Kind cluster for e2e tests if it does not exist
 	@command -v $(KIND) >/dev/null 2>&1 || { \
 		echo "Kind is not installed. Please install Kind manually."; \
@@ -82,11 +97,16 @@ setup-test-e2e: ## Set up a Kind cluster for e2e tests if it does not exist
 	esac
 
 .PHONY: test-e2e
+# Runs the full Ginkgo e2e suite in test/e2e/ against a real Kind cluster.
+# Automatically provisions the cluster via setup-test-e2e and tears it down afterward via cleanup-test-e2e.
+# Requires Kind to be installed. Not suitable for running against Docker Desktop.
 test-e2e: setup-test-e2e manifests generate fmt vet ## Run the e2e tests. Expected an isolated environment using Kind.
 	KIND=$(KIND) KIND_CLUSTER=$(KIND_CLUSTER) go test -tags=e2e ./test/e2e/ -v -ginkgo.v
 	$(MAKE) cleanup-test-e2e
 
 .PHONY: cleanup-test-e2e
+# Deletes the Kind cluster created by setup-test-e2e.
+# Called automatically at the end of test-e2e. Run manually if test-e2e fails mid-run and leaves the cluster behind.
 cleanup-test-e2e: ## Tear down the Kind cluster used for e2e tests
 	@$(KIND) delete cluster --name $(KIND_CLUSTER)
 
